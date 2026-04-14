@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("STORE_MANAGER") // SUPER_ADMIN | STORE_MANAGER
+  storeId   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  store        Store?       @relation(fields: [storeId], references: [id])
+  stockEntries StockEntry[]
+}
+
+model Store {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  phone     String   @default("")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users        User[]
+  stockEntries StockEntry[]
+  stocks       Stock[]
+  sales        Sale[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  brand       String
+  category    String   // Protein, Creatine, Pre-Workout, BCAA, Vitamins, etc.
+  description String   @default("")
+  sku         String   @unique
+  unit        String   @default("piece") // piece, bottle, packet, box
+  price       Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  stockEntries StockEntry[]
+  stocks       Stock[]
+  saleItems    SaleItem[]
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String   @default("")
+  address   String   @default("")
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales Sale[]
+}
+
+model Sale {
+  id          String   @id @default(cuid())
+  customerId  String
+  storeId     String
+  totalAmount Float    @default(0)
+  saleDate    DateTime @default(now())
+  notes       String   @default("")
+
+  customer Customer   @relation(fields: [customerId], references: [id])
+  store    Store       @relation(fields: [storeId], references: [id])
+  items    SaleItem[]
+}
+
+model SaleItem {
+  id        String @id @default(cuid())
+  saleId    String
+  productId String
+  quantity  Int
+  price     Float
+
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model Stock {
+  id        String @id @default(cuid())
+  storeId   String
+  productId String
+  quantity  Int    @default(0)
+
+  store   Store   @relation(fields: [storeId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([storeId, productId])
+}
+
+model StockEntry {
+  id         String   @id @default(cuid())
+  storeId    String
+  productId  String
+  quantity   Int
+  batchNo    String   @default("")
+  expiryDate DateTime
+  entryDate  DateTime @default(now())
+  entryType  String   @default("IN") // IN | OUT
+  notes      String   @default("")
+  addedById  String
+
+  store   Store   @relation(fields: [storeId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+  addedBy User    @relation(fields: [addedById], references: [id])
+}
